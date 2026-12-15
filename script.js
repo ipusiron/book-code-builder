@@ -604,6 +604,7 @@ function decrypt() {
 function renderViewer(pageNum, lineNum, wordStart = 1) {
   const viewer = $('#viewer');
   viewer.replaceChildren();
+  state.viewerPage = null;
   $('#viewerSelection').classList.add('hidden');
   state.selection = null;
   if (!state.ready || !book) {
@@ -622,7 +623,7 @@ function renderViewer(pageNum, lineNum, wordStart = 1) {
   }
   $('#viewPage').value = p;
   $('#viewLine').value = first;
-  state.viewWordStart = wordStart;
+  state.viewerPage = p;
   const page = state.structure[p - 1];
   const limits = BookCodeCore.LIMITS;
   let wordCount = 0;
@@ -676,7 +677,7 @@ function renderSelection() {
 }
 
 function updatePaginationButtons() {
-  const currentPage = Number($('#viewPage').value);
+  const currentPage = state.viewerPage;
   $('#prevPageBtn').disabled = !state.ready || !Number.isSafeInteger(currentPage) || currentPage <= 1;
   $('#nextPageBtn').disabled = !state.ready || !Number.isSafeInteger(currentPage) || currentPage >= state.totals.pages;
   $('#viewBtn').disabled = !state.ready;
@@ -736,11 +737,12 @@ function refreshLanguage() {
     const key = 'book_' + button.dataset.book;
     button.textContent = BookCodeMessages.ja[key] ? t(key) : button.dataset.title;
   });
-  const selected = state.selection;
-  renderViewer($('#viewPage').value, $('#viewLine').value, state.viewWordStart || 1);
-  state.selection = selected;
-  if (selected) {
-    $$('#viewer .word').forEach(button => button.classList.toggle('active', button.dataset.coord === selected.coord));
+  // Language changes must not submit draft coordinates or discard the selected word.
+  if (!state.ready || !book) $('#viewer').textContent = t('viewerEmpty');
+  else if (state.viewerPage === null) $('#viewer').textContent = t('viewerInvalid');
+  else {
+    const hint = $('#viewer .notes.warning');
+    if (hint) hint.textContent = t('viewerLimit');
     renderSelection();
   }
   renderLearning();
@@ -984,15 +986,15 @@ async function init() {
 
   // Pagination buttons
   $('#prevPageBtn').addEventListener('click', () => {
-    const currentPage = parseInt($('#viewPage').value) || 1;
+    const currentPage = state.viewerPage;
     if (currentPage > 1) {
       renderViewer(currentPage - 1, 1);
     }
   });
 
   $('#nextPageBtn').addEventListener('click', () => {
-    const currentPage = parseInt($('#viewPage').value) || 1;
-    if (currentPage < state.totals.pages) {
+    const currentPage = state.viewerPage;
+    if (currentPage !== null && currentPage < state.totals.pages) {
       renderViewer(currentPage + 1, 1);
     }
   });
