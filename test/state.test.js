@@ -174,3 +174,25 @@ test('invalid comparison clears only its own result and does not advance pointer
   assert.equal(h.run('state.rr.get("alpha")'), 1);
   assert.equal(h.element('#compareOn').value, '');
 });
+
+test('language refresh preserves the displayed page and unsubmitted viewer coordinates', () => {
+  const h = harness();
+  h.element('#linesPerPage').value = '1';
+  h.run('buildIndex()');
+  h.flush();
+  h.element('#viewPage').value = '2';
+  h.run('refreshLanguage()');
+  assert.equal(h.run('state.viewerPage'), 1);
+  assert.equal(h.element('#viewPage').value, '2');
+  assert.equal(h.element('#prevPageBtn').disabled, true);
+  assert.equal(h.element('#nextPageBtn').disabled, false);
+  h.run('renderViewer(0, 1)');
+  h.element('#viewPage').value = '1';
+  h.run('refreshLanguage()');
+  assert.equal(h.run('state.viewerPage'), null);
+  assert.equal(h.element('#prevPageBtn').disabled, true);
+  assert.equal(h.element('#nextPageBtn').disabled, true);
+  h.run('renderViewer(2, 1)');
+  assert.equal(h.element('#prevPageBtn').disabled, false);
+  assert.equal(h.element('#nextPageBtn').disabled, true);
+});
